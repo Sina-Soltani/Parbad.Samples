@@ -202,9 +202,9 @@
     <PackageReference Include="Microsoft.AspNet.Web.Optimization.WebForms" Version="1.1.3" />
     <PackageReference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform" Version="4.1.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="Parbad" Version="4.0.0" />
-    <PackageReference Include="Parbad.Owin" Version="4.0.0" />
-    <PackageReference Include="Parbad.Storage.Cache" Version="4.0.0" />
+    <PackageReference Include="Parbad" Version="4.0.1" />
+    <PackageReference Include="Parbad.Owin" Version="4.0.1" />
+    <PackageReference Include="Parbad.Storage.Cache" Version="4.0.1" />
     <!-- One version for all references (TelemetryCorrelation asks for an older one). -->
     <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="4.5.0" />
     <PackageReference Include="WebGrease" Version="1.6.0" />
