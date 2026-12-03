@@ -57,7 +57,8 @@ namespace Parbad.Sample.Mvc.Controllers
             return View("PayRequestError", result);
         }
 
-        [HttpGet, HttpPost]
+        // Banks call back with GET or POST. In ASP.NET MVC 5, [HttpGet, HttpPost] would require both at once.
+        [AcceptVerbs(HttpVerbs.Get | HttpVerbs.Post)]
         public async Task<ActionResult> Verify()
         {
             var invoice = await _onlinePayment.FetchAsync();
