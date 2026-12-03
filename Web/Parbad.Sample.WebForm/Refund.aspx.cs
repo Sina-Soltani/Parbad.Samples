@@ -21,6 +21,7 @@ namespace Parbad.Sample.WebForm
             // Note: This is just for development and testing.
             // Don't show the actual result object to clients in production environment.
             // Instead, show only the important information such as IsSucceed, Tracking Number and Transaction Code.
+            ResultPanel.Visible = true;
             LblTrackingNumber.Text = result.TrackingNumber.ToString();
             LblAmount.Text = result.Amount.ToString();
             LblGateway.Text = result.GatewayName;
