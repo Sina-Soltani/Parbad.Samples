@@ -30,7 +30,7 @@ namespace Parbad.Sample.WebForm
                 })
                 .ConfigureHttpContext(builder => builder.UseOwinFromCurrentHttpContext())
                 .ConfigureStorage(builder => builder.UseMemoryCache())
-                .Build(); // don't forget to call the build method. Otherwise you cannot use the StaticOnlinePayment class.
+                .Build(); // Don't forget to call Build: it initializes StaticOnlinePayment, whose CreateScope() the pages use.
         }
     }
 }

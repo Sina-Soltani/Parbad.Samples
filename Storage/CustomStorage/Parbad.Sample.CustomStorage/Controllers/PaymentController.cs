@@ -23,7 +23,7 @@ public class PaymentController : Controller
     [HttpPost]
     public async Task<IActionResult> Pay(PayViewModel viewModel)
     {
-        var callbackUrl = Url.Action("Verify", "Payment", null, Request.Scheme);
+        var callbackUrl = Url.Action("Verify", "Payment", null, Request.Scheme)!;
 
         var result = await _onlinePayment.RequestAsync(invoice =>
                                                        {
