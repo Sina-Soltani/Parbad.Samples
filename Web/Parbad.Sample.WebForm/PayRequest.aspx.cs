@@ -21,7 +21,10 @@ namespace Parbad.Sample.WebForm
 
             var gateway = (Gateways)long.Parse(DropGateway.SelectedValue);
 
-            var result = await StaticOnlinePayment.Instance.RequestAsync(invoice =>
+            // One scope per request: it owns the services of this request. Dispose it at the end.
+            using var parbad = StaticOnlinePayment.CreateScope();
+
+            var result = await parbad.OnlinePayment.RequestAsync(invoice =>
             {
                 invoice
                     .SetAmount(long.Parse(TxtAmount.Text))

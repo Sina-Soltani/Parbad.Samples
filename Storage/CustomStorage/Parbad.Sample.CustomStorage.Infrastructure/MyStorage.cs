@@ -9,130 +9,210 @@ using System.Threading.Tasks;
 namespace Parbad.Sample.CustomStorage.Infrastructure;
 
 /// <summary>
-/// This is a sample Storage that saves/loads the payment data inside a static IList<> just for presentation.
+/// A sample storage that keeps the payments and transactions in memory, just for presentation.
+/// A real storage saves them in a database; see the XML documentation of <see cref="IStorage"/> for each member.
+/// <para>
+/// The data is stored as copies, so a caller can never change a stored record without saving it, and every access
+/// is synchronized with a lock. <see cref="TryCompletePaymentAsync"/> must be atomic: in a database, use a conditional
+/// UPDATE (... WHERE status = ...) or a transaction.
+/// </para>
 /// </summary>
 public class MyStorage : IStorage
 {
-    // In-Memory data
-    private static readonly IList<Payment> StaticPayments = new List<Payment>();
-    private static readonly IList<Transaction> StaticTransactions = new List<Transaction>();
-
-    public IQueryable<Payment> Payments => StaticPayments.AsQueryable();
-
-    public IQueryable<Transaction> Transactions => StaticTransactions.AsQueryable();
+    private static readonly object SyncRoot = new();
+    private static readonly List<Payment> StaticPayments = new();
+    private static readonly List<Transaction> StaticTransactions = new();
 
     public Task CreatePaymentAsync(Payment payment, CancellationToken cancellationToken = default)
     {
-        payment.Id = GenerateNewPaymentId();
+        lock (SyncRoot)
+        {
+            payment.Id = StaticPayments.Count == 0 ? 1 : StaticPayments.Max(model => model.Id) + 1;
 
-        StaticPayments.Add(payment);
+            StaticPayments.Add(Copy(payment));
+        }
 
         return Task.CompletedTask;
     }
 
     public Task UpdatePaymentAsync(Payment payment, CancellationToken cancellationToken = default)
     {
-        var record = StaticPayments.SingleOrDefault(model => model.Id == payment.Id);
+        lock (SyncRoot)
+        {
+            var index = StaticPayments.FindIndex(model => model.Id == payment.Id);
 
-        if (record == null) throw new Exception();
+            if (index < 0) throw new InvalidOperationException($"No payment with the id {payment.Id} exists.");
 
-        record.Token = payment.Token;
-        record.TrackingNumber = payment.TrackingNumber;
-        record.TransactionCode = payment.TransactionCode;
+            StaticPayments[index] = Copy(payment);
+        }
 
         return Task.CompletedTask;
     }
 
     public Task DeletePaymentAsync(Payment payment, CancellationToken cancellationToken = default)
     {
-        var record = StaticPayments.SingleOrDefault(model => model.Id == payment.Id);
-
-        if (record == null) throw new Exception();
-
-        StaticPayments.Remove(record);
+        lock (SyncRoot)
+        {
+            StaticPayments.RemoveAll(model => model.Id == payment.Id);
+        }
 
         return Task.CompletedTask;
     }
 
     public Task CreateTransactionAsync(Transaction transaction, CancellationToken cancellationToken = default)
     {
-        transaction.Id = GenerateNewTransactionId();
+        lock (SyncRoot)
+        {
+            transaction.Id = StaticTransactions.Count == 0 ? 1 : StaticTransactions.Max(model => model.Id) + 1;
 
-        StaticTransactions.Add(transaction);
+            StaticTransactions.Add(Copy(transaction));
+        }
 
         return Task.CompletedTask;
     }
 
     public Task UpdateTransactionAsync(Transaction transaction, CancellationToken cancellationToken = default)
     {
-        var record = StaticTransactions.SingleOrDefault(model => model.Id == transaction.Id);
+        lock (SyncRoot)
+        {
+            var index = StaticTransactions.FindIndex(model => model.Id == transaction.Id);
 
-        if (record == null) throw new Exception();
+            if (index < 0) throw new InvalidOperationException($"No transaction with the id {transaction.Id} exists.");
 
-        record.IsSucceed = transaction.IsSucceed;
+            StaticTransactions[index] = Copy(transaction);
+        }
 
         return Task.CompletedTask;
     }
 
     public Task DeleteTransactionAsync(Transaction transaction, CancellationToken cancellationToken = default)
     {
-        var record = StaticTransactions.SingleOrDefault(model => model.Id == transaction.Id);
-
-        if (record == null) throw new Exception();
-
-        StaticTransactions.Remove(record);
+        lock (SyncRoot)
+        {
+            StaticTransactions.RemoveAll(model => model.Id == transaction.Id);
+        }
 
         return Task.CompletedTask;
     }
 
     public Task<Payment?> GetPaymentByTrackingNumberAsync(long trackingNumber, CancellationToken cancellationToken = default)
     {
-        var record = StaticPayments.SingleOrDefault(payment => payment.TrackingNumber == trackingNumber);
+        lock (SyncRoot)
+        {
+            var record = StaticPayments.SingleOrDefault(payment => payment.TrackingNumber == trackingNumber);
 
-        return Task.FromResult(record);
+            return Task.FromResult(record == null ? null : Copy(record));
+        }
     }
 
     public Task<Payment?> GetPaymentByTokenAsync(string paymentToken, CancellationToken cancellationToken = default)
     {
-        var record = StaticPayments.SingleOrDefault(payment => payment.Token == paymentToken);
+        lock (SyncRoot)
+        {
+            var record = StaticPayments.SingleOrDefault(payment => payment.Token == paymentToken);
 
-        return Task.FromResult(record);
+            return Task.FromResult(record == null ? null : Copy(record));
+        }
     }
 
     public Task<bool> DoesPaymentExistAsync(long trackingNumber, CancellationToken cancellationToken = default)
     {
-        var exists = StaticPayments.Any(payment => payment.TrackingNumber == trackingNumber);
-
-        return Task.FromResult(exists);
+        lock (SyncRoot)
+        {
+            return Task.FromResult(StaticPayments.Any(payment => payment.TrackingNumber == trackingNumber));
+        }
     }
 
     public Task<bool> DoesPaymentExistAsync(string paymentToken, CancellationToken cancellationToken = default)
     {
-        var exists = StaticPayments.Any(payment => payment.Token == paymentToken);
+        lock (SyncRoot)
+        {
+            return Task.FromResult(StaticPayments.Any(payment => payment.Token == paymentToken));
+        }
+    }
 
-        return Task.FromResult(exists);
+    public Task<long?> GetLargestTrackingNumberAsync(CancellationToken cancellationToken = default)
+    {
+        lock (SyncRoot)
+        {
+            return Task.FromResult(StaticPayments.Count == 0 ? (long?)null : StaticPayments.Max(payment => payment.TrackingNumber));
+        }
+    }
+
+    public Task<Payment?> FindPaidPaymentByBankReferenceAsync(string gatewayName,
+                                                              string bankReference,
+                                                              long exceptTrackingNumber,
+                                                              CancellationToken cancellationToken = default)
+    {
+        lock (SyncRoot)
+        {
+            var record = StaticPayments.FirstOrDefault(payment => payment.IsPaid &&
+                                                                  payment.TrackingNumber != exceptTrackingNumber &&
+                                                                  string.Equals(payment.GatewayName, gatewayName, StringComparison.OrdinalIgnoreCase) &&
+                                                                  payment.BankReference == bankReference);
+
+            return Task.FromResult(record == null ? null : Copy(record));
+        }
+    }
+
+    public Task<bool> TryCompletePaymentAsync(long paymentId,
+                                              PaymentStatus status,
+                                              string? transactionCode,
+                                              string? bankReference,
+                                              CancellationToken cancellationToken = default)
+    {
+        lock (SyncRoot)
+        {
+            var record = StaticPayments.SingleOrDefault(payment => payment.Id == paymentId);
+
+            if (record == null) throw new InvalidOperationException($"No payment with the id {paymentId} exists.");
+
+            // A paid payment is never changed; a failed or cancelled payment can only become paid.
+            if (record.IsPaid || (record.IsCompleted && status != PaymentStatus.Paid)) return Task.FromResult(false);
+
+            record.Status = status;
+            record.TransactionCode = transactionCode;
+            record.BankReference = bankReference;
+
+            return Task.FromResult(true);
+        }
     }
 
     public Task<List<Transaction>> GetTransactionsAsync(Payment payment, CancellationToken cancellationToken = default)
     {
-        var records = StaticTransactions
-                     .Where(transaction => transaction.PaymentId == payment.Id)
-                     .ToList();
+        lock (SyncRoot)
+        {
+            var records = StaticTransactions
+                         .Where(transaction => transaction.PaymentId == payment.Id)
+                         .Select(Copy)
+                         .ToList();
 
-        return Task.FromResult(records);
+            return Task.FromResult(records);
+        }
     }
 
-    private static long GenerateNewPaymentId()
+    private static Payment Copy(Payment payment) => new()
     {
-        return StaticPayments.Count == 0
-            ? 1
-            : StaticPayments.Max(model => model.Id) + 1;
-    }
+        Id = payment.Id,
+        TrackingNumber = payment.TrackingNumber,
+        Amount = payment.Amount,
+        Token = payment.Token,
+        TransactionCode = payment.TransactionCode,
+        BankReference = payment.BankReference,
+        GatewayName = payment.GatewayName,
+        GatewayAccountName = payment.GatewayAccountName,
+        Status = payment.Status,
+        RefundedAmount = payment.RefundedAmount
+    };
 
-    private static long GenerateNewTransactionId()
+    private static Transaction Copy(Transaction transaction) => new()
     {
-        return StaticTransactions.Count == 0
-            ? 1
-            : StaticTransactions.Max(model => model.Id) + 1;
-    }
+        Id = transaction.Id,
+        Amount = transaction.Amount,
+        Type = transaction.Type,
+        IsSucceed = transaction.IsSucceed,
+        Message = transaction.Message,
+        AdditionalData = transaction.AdditionalData,
+        PaymentId = transaction.PaymentId
+    };
 }

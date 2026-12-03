@@ -1,10 +1,14 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
+#nullable disable
+
 namespace Parbad.Sample.EntityFrameworkCore.Migrations
 {
+    /// <inheritdoc />
     public partial class Initial : Migration
     {
+        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.EnsureSchema(
@@ -17,16 +21,19 @@ namespace Parbad.Sample.EntityFrameworkCore.Migrations
                 {
                     payment_id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    created_on = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    updated_on = table.Column<DateTime>(type: "datetime2", nullable: true),
                     tracking_number = table.Column<long>(type: "bigint", nullable: false),
                     amount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     token = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     transaction_code = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     gateway_name = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     gateway_account_name = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    bank_reference = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    status = table.Column<byte>(type: "tinyint", nullable: false),
+                    refunded_amount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     is_completed = table.Column<bool>(type: "bit", nullable: false),
-                    is_paid = table.Column<bool>(type: "bit", nullable: false)
+                    is_paid = table.Column<bool>(type: "bit", nullable: false),
+                    created_on = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    updated_on = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -40,14 +47,14 @@ namespace Parbad.Sample.EntityFrameworkCore.Migrations
                 {
                     transaction_id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    created_on = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    updated_on = table.Column<DateTime>(type: "datetime2", nullable: true),
                     amount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     type = table.Column<byte>(type: "tinyint", nullable: false),
                     is_succeed = table.Column<bool>(type: "bit", nullable: false),
                     message = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     additional_data = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PaymentId = table.Column<long>(type: "bigint", nullable: false)
+                    PaymentId = table.Column<long>(type: "bigint", nullable: false),
+                    created_on = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    updated_on = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -60,6 +67,14 @@ namespace Parbad.Sample.EntityFrameworkCore.Migrations
                         principalColumn: "payment_id",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_gateway_name_bank_reference",
+                schema: "parbad",
+                table: "payment",
+                columns: new[] { "gateway_name", "bank_reference" },
+                unique: true,
+                filter: "[bank_reference] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_payment_token",
@@ -82,6 +97,7 @@ namespace Parbad.Sample.EntityFrameworkCore.Migrations
                 column: "PaymentId");
         }
 
+        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

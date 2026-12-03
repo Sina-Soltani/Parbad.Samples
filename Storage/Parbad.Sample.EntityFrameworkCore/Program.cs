@@ -1,13 +1,20 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Parbad.Builder;
 using Parbad.Gateway.ParbadVirtual;
+using Parbad.Sample.EntityFrameworkCore;
 using Parbad.Storage.EntityFrameworkCore.Builder;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+
+// The application's DbContext, which contains Parbad's entities (see ShopDbContext).
+// Parbad creates a short-lived context from this factory for each of its operations, so it never saves changes that
+// the application has pending on its own context. AddDbContextFactory also registers ShopDbContext itself.
+builder.Services.AddDbContextFactory<ShopDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("Shop")));
 
 builder.Services.AddParbad()
        .ConfigureGateways(gateways =>
@@ -16,33 +23,14 @@ builder.Services.AddParbad()
                                       .WithOptions(options => options.GatewayPath = "/virtual");
                           })
        .ConfigureHttpContext(httpContext => httpContext.UseDefaultAspNetCore())
-       .ConfigureStorage(storage => storage.UseEfCore(options =>
-                                                      {
-                                                          const string connectionString = "Connection String";
+       .ConfigureStorage(storage => storage.UseEfCore<ShopDbContext>());
 
-                                                          // An Assembly where your migrations files are in it. In this sample the files are in the same project.
-                                                          var migrationsAssemblyName = typeof(Program).Assembly
-                                                                                                      .GetName()
-                                                                                                      .Name;
-
-                                                          options.ConfigureDbContext = db => db.UseSqlServer(connectionString, sql =>
-                                                                                                             {
-                                                                                                                 sql.MigrationsAssembly(migrationsAssemblyName);
-                                                                                                                 sql.MigrationsHistoryTable("TABLE NAME");
-                                                                                                             });
-
-                                                          ///////////////////////////////////////////////////
-                                                          // Optional Settings for Table names and schemas //
-                                                          ///////////////////////////////////////////////////
-
-                                                          //options.DefaultSchema = "Parbad";
-
-                                                          //options.PaymentTableOptions.Name = "TABLE NAME";
-                                                          //options.PaymentTableOptions.Schema = "SCHEMA NAME";
-
-                                                          //options.TransactionTableOptions.Name = "TABLE NAME";
-                                                          //options.TransactionTableOptions.Schema = "SCHEMA NAME";
-                                                      }));
+// To keep Parbad's tables in a database of their own instead, with Parbad's own ParbadDataContext:
+//
+// .ConfigureStorage(storage => storage.UseEfCore(options =>
+// {
+//     options.ConfigureDbContext = db => db.UseSqlServer(connectionString, sql => sql.MigrationsAssembly("Your.Migrations.Assembly"));
+// }));
 
 var app = builder.Build();
 

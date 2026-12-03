@@ -13,7 +13,10 @@ namespace Parbad.Sample.WebForm
         {
             var trackingNumber = long.Parse(TxtTrackingNumber.Text);
 
-            var result = await StaticOnlinePayment.Instance.RefundCompletelyAsync(trackingNumber);
+            // One scope per request: it owns the services of this request. Dispose it at the end.
+            using var parbad = StaticOnlinePayment.CreateScope();
+
+            var result = await parbad.OnlinePayment.RefundCompletelyAsync(trackingNumber);
 
             // Note: This is just for development and testing.
             // Don't show the actual result object to clients in production environment.

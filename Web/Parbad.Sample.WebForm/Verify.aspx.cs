@@ -10,7 +10,10 @@ namespace Parbad.Sample.WebForm
             var transactionCode = "";
             var status = "";
 
-            var invoice = await StaticOnlinePayment.Instance.FetchAsync();
+            // One scope per request: it owns the services of this request. Dispose it at the end.
+            using var parbad = StaticOnlinePayment.CreateScope();
+
+            var invoice = await parbad.OnlinePayment.FetchAsync();
 
             if (invoice.Status != PaymentFetchResultStatus.ReadyForVerifying)
             {
@@ -21,7 +24,7 @@ namespace Parbad.Sample.WebForm
             // This is an example of cancelling an invoice when you think that the payment process must be stopped.
             if (Is_There_Still_Product_In_Shop(invoice.TrackingNumber))
             {
-                var verifyResult = await StaticOnlinePayment.Instance.VerifyAsync(invoice);
+                var verifyResult = await parbad.OnlinePayment.VerifyAsync(invoice);
                 
                 // Note: Save the verifyResult.TransactionCode in your database.
                 
@@ -31,7 +34,7 @@ namespace Parbad.Sample.WebForm
             }
             else
             {
-                result = await StaticOnlinePayment.Instance.CancelAsync(invoice, cancellationReason: "Sorry, We have no more products to sell.");
+                result = await parbad.OnlinePayment.CancelAsync(invoice, cancellationReason: "Sorry, We have no more products to sell.");
             }
 
             LblTrackingNumber.Text = result.TrackingNumber.ToString();
