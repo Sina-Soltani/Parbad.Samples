@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-// The backend (Parbad.Sample.Angular) that the Angular, React and Vue apps share.
+// The backend (Parbad.Sample.Spa) that the Angular, React and Vue apps share.
 const apiUrl = 'http://localhost:5000';
 
 export interface PaymentRequest {

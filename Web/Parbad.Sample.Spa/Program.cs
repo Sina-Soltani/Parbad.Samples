@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Parbad.Builder;
 using Parbad.Gateway.Mellat;
 using Parbad.Gateway.ParbadVirtual;
-using Parbad.Sample.Angular.Repositories;
+using Parbad.Sample.Spa.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 

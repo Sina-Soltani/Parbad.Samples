@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Parbad.Sample.Angular.Repositories;
+using Parbad.Sample.Spa.Repositories;
 
-namespace Parbad.Sample.Angular.Controllers;
+namespace Parbad.Sample.Spa.Controllers;
 
 [ApiController]
 [Route("[controller]")]

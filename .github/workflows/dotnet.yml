@@ -24,10 +24,10 @@ jobs:
       run: dotnet build Storage/CustomStorage/Parbad.Sample.CustomStorage/Parbad.Sample.CustomStorage.csproj
     - name: Build Parbad.Sample.AspNetCore
       run: dotnet build Web/Parbad.Sample.AspNetCore/Parbad.Sample.AspNetCore.csproj
-    - name: Build Parbad.Sample.Angular
-      run: dotnet build Web/Parbad.Sample.Angular/Parbad.Sample.Angular.csproj
+    - name: Build Parbad.Sample.Spa
+      run: dotnet build Web/Parbad.Sample.Spa/Parbad.Sample.Spa.csproj
     - name: Build the Angular, React and Vue samples
-      run: docker compose -f Web/Parbad.Sample.Angular/docker-compose.yml build
+      run: docker compose -f Web/Parbad.Sample.Spa/docker-compose.yml build
     - name: Docker build
       run: docker build -f Web/Parbad.Sample.AspNetCore/Dockerfile . -t ssoltani/parbad.samples.aspnetcore:latest
     - name: Docker login

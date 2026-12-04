@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Parbad.Sample.Angular.Repositories;
+using Parbad.Sample.Spa.Repositories;
 using Parbad.Sample.Shared;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Parbad.Sample.Angular.Controllers;
+namespace Parbad.Sample.Spa.Controllers;
 
 [ApiController]
 [Route("[controller]")]

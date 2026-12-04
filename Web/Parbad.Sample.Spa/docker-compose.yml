@@ -13,7 +13,7 @@ services:
   backend:
     build:
       context: ../..
-      dockerfile: Web/Parbad.Sample.Angular/Dockerfile
+      dockerfile: Web/Parbad.Sample.Spa/Dockerfile
     ports:
       - "5000:8080"
 

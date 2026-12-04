@@ -23,7 +23,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Parbad.Sample.Mvc", "Web\Pa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Parbad.Sample.WebForm", "Web\Parbad.Sample.WebForm\Parbad.Sample.WebForm.csproj", "{C959900B-EAC6-46EE-97EA-09BD0B4428B1}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Parbad.Sample.Angular", "Web\Parbad.Sample.Angular\Parbad.Sample.Angular.csproj", "{0F3E3CE9-A10E-4EF9-A657-25F2F09C9B32}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Parbad.Sample.Spa", "Web\Parbad.Sample.Spa\Parbad.Sample.Spa.csproj", "{0F3E3CE9-A10E-4EF9-A657-25F2F09C9B32}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Storage", "Storage", "{B26653D7-5ABB-4274-A8E9-F183D9547F47}"
 EndProject

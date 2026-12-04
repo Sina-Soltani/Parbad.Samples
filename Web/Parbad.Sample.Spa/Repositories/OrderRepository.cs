@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
-namespace Parbad.Sample.Angular.Repositories;
+namespace Parbad.Sample.Spa.Repositories;
 
 public interface IOrderRepository
 {

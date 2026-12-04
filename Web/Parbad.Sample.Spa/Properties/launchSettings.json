@@ -1,6 +1,6 @@
 ﻿{
   "profiles": {
-    "Parbad.Sample.Angular": {
+    "Parbad.Sample.Spa": {
       "commandName": "Project",
       "launchBrowser": false,
       "applicationUrl": "http://localhost:5000",
