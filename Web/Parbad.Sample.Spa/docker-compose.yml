@@ -1,0 +1,39 @@
+# Runs the backend and the Angular, React and Vue apps together:
+#
+#   docker compose up --build
+#
+# Backend: http://localhost:5000
+# Angular: http://localhost:4200
+# React:   http://localhost:5173
+# Vue:     http://localhost:5174
+
+name: parbad-sample-spa
+
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: Web/Parbad.Sample.Spa/Dockerfile
+    ports:
+      - "5000:8080"
+
+  angular:
+    build: ClientApps/Angular
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+
+  react:
+    build: ClientApps/React
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  vue:
+    build: ClientApps/Vue
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend

@@ -1,0 +1,93 @@
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dotnet:
+    name: .NET samples
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+    - name: Setup Dotnet
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+    - name: Build Parbad.Sample.EntityFrameworkCore
+      run: dotnet build Storage/Parbad.Sample.EntityFrameworkCore/Parbad.Sample.EntityFrameworkCore.csproj
+    - name: Build Parbad.Sample.CustomStorage
+      run: dotnet build Storage/CustomStorage/Parbad.Sample.CustomStorage/Parbad.Sample.CustomStorage.csproj
+    - name: Build Parbad.Sample.AspNetCore
+      run: dotnet build Web/Parbad.Sample.AspNetCore/Parbad.Sample.AspNetCore.csproj
+    - name: Build Parbad.Sample.Spa
+      run: dotnet build Web/Parbad.Sample.Spa/Parbad.Sample.Spa.csproj
+
+  dotnet-framework:
+    name: ASP.NET MVC 5 and WebForms samples
+    runs-on: windows-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v3
+    - name: Build Parbad.Sample.Mvc
+      run: msbuild Web/Parbad.Sample.Mvc/Parbad.Sample.Mvc.csproj -restore -nologo -verbosity:minimal
+    - name: Build Parbad.Sample.WebForm
+      run: msbuild Web/Parbad.Sample.WebForm/Parbad.Sample.WebForm.csproj -restore -nologo -verbosity:minimal
+
+  client-apps:
+    name: ${{ matrix.app }} sample
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ Angular, React, Vue ]
+    defaults:
+      run:
+        working-directory: Web/Parbad.Sample.Spa/ClientApps/${{ matrix.app }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: Web/Parbad.Sample.Spa/ClientApps/${{ matrix.app }}/package-lock.json
+    - name: Install the packages
+      run: npm ci
+    - name: Build
+      run: npm run build
+
+  docker:
+    name: Docker images
+    needs: [ dotnet, dotnet-framework, client-apps ]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+    - name: Build the backend, Angular, React and Vue images
+      run: docker compose -f Web/Parbad.Sample.Spa/docker-compose.yml build
+    - name: Build the AspNetCore image
+      run: docker build -f Web/Parbad.Sample.AspNetCore/Dockerfile . -t ssoltani/parbad.samples.aspnetcore:latest
+    - name: Docker login
+      if: github.event_name == 'push'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ssoltani
+        password: ${{ secrets.DOCKER_TOKEN }}
+    - name: Docker push
+      if: github.event_name == 'push'
+      run: docker push ssoltani/parbad.samples.aspnetcore:latest
