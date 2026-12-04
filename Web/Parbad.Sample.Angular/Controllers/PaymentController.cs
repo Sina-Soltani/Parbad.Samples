@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Parbad.Sample.Angular.Repositories;
 using Parbad.Sample.Shared;
 using System;
@@ -13,16 +14,27 @@ public class PaymentController : ControllerBase
 {
     private readonly IOnlinePayment _onlinePayment;
     private readonly IOrderRepository _orderRepository;
+    private readonly string[] _clientApps;
 
-    public PaymentController(IOnlinePayment onlinePayment, IOrderRepository orderRepository)
+    public PaymentController(IOnlinePayment onlinePayment, IOrderRepository orderRepository, IConfiguration configuration)
     {
         _onlinePayment = onlinePayment;
         _orderRepository = orderRepository;
+        _clientApps = configuration.GetSection("ClientApps").Get<string[]>() ?? [];
     }
 
     [HttpPost("pay")]
     public async Task<IActionResult> Pay([FromBody] PayViewModel viewModel)
     {
+        // The browser sends the address of the client app (Angular, React or Vue) in the Origin header.
+        // The customer returns to that app after the payment, so only the known client apps are accepted.
+        var clientAppUrl = Request.Headers.Origin.ToString();
+
+        if (!_clientApps.Contains(clientAppUrl, StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest("Unknown client app.");
+        }
+
         var callbackUrl = Url.Action("Verify", "Payment", null, Request.Scheme);
 
         var result = await _onlinePayment.RequestAsync(invoice =>
@@ -43,20 +55,23 @@ public class PaymentController : ControllerBase
                                                        });
 
         // Note: Save the result.TrackingNumber in your database.
-            
+
         _orderRepository.AddOrder(new Order
                                   {
                                       PaymentTrackingNumber = result.TrackingNumber,
                                       Amount = result.Amount,
                                       GatewayName = result.GatewayName,
-                                      GatewayAccountName = result.GatewayAccountName
+                                      GatewayAccountName = result.GatewayAccountName,
+                                      ClientAppUrl = clientAppUrl
                                   });
 
+        // A web page would call result.GatewayTransporter.TransportAsync() here.
+        // An API sends the descriptor instead, and the client app takes the customer to the gateway.
         return Ok(new
                   {
                       result.IsSucceed,
                       result.Message,
-                      Transporter = CreateTransporterForClientApp(result.GatewayTransporter)
+                      Transporter = result.IsSucceed ? result.GatewayTransporter.Descriptor : null
                   });
     }
 
@@ -73,7 +88,7 @@ public class PaymentController : ControllerBase
             var verifyResult = await _onlinePayment.VerifyAsync(invoice);
 
             // Note: Save the verifyResult.TransactionCode in your database.
-                
+
             _orderRepository.UpdateOrder(order, verifyResult.IsSucceed, verifyResult.Message, verifyResult.TransactionCode);
         }
         else
@@ -81,39 +96,14 @@ public class PaymentController : ControllerBase
             _orderRepository.OrderFailed(order, invoice.Message);
         }
 
-        var clientAppUrl = "http://localhost:5000/payment-result/" + order.Id;
-
-        return Redirect(clientAppUrl);
+        // Send the customer back to the client app that started the payment.
+        return Redirect($"{order.ClientAppUrl}/payment-result/{order.Id}");
     }
 
     [HttpGet("gateways")]
     public IActionResult GetGateways()
     {
-        var gateways = Enum.GetValues<Gateways>().Select(@enum => new
-                                                                  {
-                                                                      Name = @enum.ToString(),
-                                                                      Value = (int)@enum
-                                                                  });
-
-        return Ok(gateways);
-    }
-
-    private static object CreateTransporterForClientApp(IGatewayTransporter gatewayTransporter)
-    {
-        if (gatewayTransporter?.Descriptor == null) return null;
-
-        // ClientApps can use Javascript to create a <form> using this data
-        var form = gatewayTransporter.Descriptor.Form?.Select(item => new
-                                                                      {
-                                                                          item.Key,
-                                                                          item.Value
-                                                                      });
-
-        return new
-               {
-                   gatewayTransporter.Descriptor.Type,
-                   gatewayTransporter.Descriptor.Url,
-                   Form = form
-               };
+        // The gateways that are configured in Program.cs.
+        return Ok(new[] { Gateways.ParbadVirtual, Gateways.Mellat });
     }
 }

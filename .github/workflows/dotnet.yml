@@ -18,10 +18,6 @@ jobs:
       uses: actions/setup-dotnet@v3
       with:
         dotnet-version: '10.0.x'
-    - name: Setup Node
-      uses: actions/setup-node@v3
-      with:
-        node-version: 14
     - name: Build Parbad.Sample.EntityFrameworkCore
       run: dotnet build Storage/Parbad.Sample.EntityFrameworkCore/Parbad.Sample.EntityFrameworkCore.csproj
     - name: Build Parbad.Sample.CustomStorage
@@ -29,7 +25,9 @@ jobs:
     - name: Build Parbad.Sample.AspNetCore
       run: dotnet build Web/Parbad.Sample.AspNetCore/Parbad.Sample.AspNetCore.csproj
     - name: Build Parbad.Sample.Angular
-      run: dotnet build Web/Parbad.Sample.Angular/Parbad.Sample.Angular.csproj   
+      run: dotnet build Web/Parbad.Sample.Angular/Parbad.Sample.Angular.csproj
+    - name: Build the Angular, React and Vue samples
+      run: docker compose -f Web/Parbad.Sample.Angular/docker-compose.yml build
     - name: Docker build
       run: docker build -f Web/Parbad.Sample.AspNetCore/Dockerfile . -t ssoltani/parbad.samples.aspnetcore:latest
     - name: Docker login

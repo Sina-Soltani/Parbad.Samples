@@ -34,7 +34,7 @@ public class OrderRepository : IOrderRepository
 
     public Order GetOrderById(int id)
     {
-        return _orders.Single(model => model.Id == id);
+        return _orders.SingleOrDefault(model => model.Id == id);
     }
 
     public Order GetOrderByPaymentTrackingNumber(long paymentTrackingNumber)
@@ -86,4 +86,9 @@ public class Order
     public string GatewayAccountName { get; set; }
 
     public string Message { get; set; }
+
+    /// <summary>
+    /// The address of the client app (Angular, React or Vue) that the customer returns to after the payment.
+    /// </summary>
+    public string ClientAppUrl { get; set; }
 }

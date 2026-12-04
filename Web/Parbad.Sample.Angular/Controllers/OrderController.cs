@@ -19,6 +19,11 @@ public class OrderController : ControllerBase
     {
         var order = _orderRepository.GetOrderById(id);
 
+        if (order == null)
+        {
+            return NotFound();
+        }
+
         return Ok(order);
     }
 }
